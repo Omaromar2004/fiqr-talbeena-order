@@ -1,6 +1,6 @@
 # Fiqr Talbeena — Wholesale Order Page
 
-A one-page order form. Customers pick boxes. The price per packet drops by bill slab. They tap **Get quotation**, and a branded PDF quotation with bank details is emailed and sent on WhatsApp to them. You get a copy by email.
+A one-page order form. Customers pick cartons. The price per box drops by bill slab. They tap **Get quotation**, and a branded PDF quotation with bank details is emailed and sent on WhatsApp to them. You get a copy by email.
 
 ## Files
 
@@ -15,16 +15,16 @@ A one-page order form. Customers pick boxes. The price per packet drops by bill 
 
 ## Pricing (in `config.js`)
 
-The rate is per packet, and 50 packets make a box. The slab is set by the bill amount at ₹105:
+The rate is per 250g box, and 50 boxes make a carton. The slab is set by the bill amount at ₹105:
 
-| Bill at ₹105 | Rate | Boxes |
+| Bill at ₹105 | Rate | Cartons |
 |---|---|---|
 | up to ₹15,000 | ₹105 | 1–2 |
 | up to ₹30,000 | ₹100 | 3–5 |
 | up to ₹50,000 | ₹95 | 6–9 |
 | above ₹50,000 | ₹90 | 10+ |
 
-All prices include GST. The minimum order is 1 box. The server always recalculates prices itself, so a quotation can't be faked from the browser.
+All prices include GST. The minimum order is 1 carton. The server always recalculates prices itself, so a quotation can't be faked from the browser.
 
 ## Run it on your computer
 

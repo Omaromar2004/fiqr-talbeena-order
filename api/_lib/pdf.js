@@ -72,8 +72,8 @@ export function buildQuotePdf(q) {
     const cols = [
       { k: '#', x: M + 10, w: 16, a: 'left' },
       { k: 'Flavour', x: M + 30, w: 170, a: 'left' },
-      { k: 'Boxes', x: M + 200, w: 60, a: 'right' },
-      { k: 'Packets', x: M + 262, w: 70, a: 'right' },
+      { k: 'Cartons', x: M + 200, w: 60, a: 'right' },
+      { k: 'Boxes', x: M + 262, w: 70, a: 'right' },
       { k: `Rate / ${unit}`, x: M + 334, w: 80, a: 'right' },
       { k: 'Amount', x: M + 416, w: CW - 426, a: 'right' },
     ];
@@ -86,7 +86,7 @@ export function buildQuotePdf(q) {
       doc.font('reg').fontSize(9.5).fillColor(C.muted).text(String(i + 1), cols[0].x, cy, { width: cols[0].w });
       doc.circle(cols[1].x + 4, cy + 5.5, 4).fill(l.c);
       doc.font('semi').fontSize(10.5).fillColor(C.ink).text(l.name, cols[1].x + 14, cy - 1, { width: cols[1].w - 14 });
-      doc.font('reg').fontSize(7.5).fillColor(C.muted).text(`${PRICING.packetsPerBox} × ${PRICING.packetSize} per box`, cols[1].x + 14, cy + 12, { width: cols[1].w - 14 });
+      doc.font('reg').fontSize(7.5).fillColor(C.muted).text(`${PRICING.packetsPerBox} × ${PRICING.packetSize} boxes per carton`, cols[1].x + 14, cy + 12, { width: cols[1].w - 14 });
       doc.font('reg').fontSize(10).fillColor(C.ink)
         .text(n(l.boxes), cols[2].x, cy, { width: cols[2].w, align: 'right' })
         .text(n(l.packets), cols[3].x, cy, { width: cols[3].w, align: 'right' })
@@ -105,7 +105,7 @@ export function buildQuotePdf(q) {
       y += 17;
     };
     const ty = y;
-    row('Total boxes', `${n(o.boxes)} (${n(o.packets)} packets)`);
+    row('Total cartons', `${n(o.boxes)} (${n(o.packets)} boxes)`);
     row('Slab rate', `${money(o.rate)} / ${unit}`);
     if (o.savings > 0) {
       row(`At list rate (${money(PRICING.tiers[0].rate)} / ${unit})`, money(o.list));

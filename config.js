@@ -63,7 +63,7 @@ export const FLAVOURS = [
 
 /* ---------- pricing logic (single source of truth) ---------- */
 const mult = PRICING.priceBasis === 'packet' ? PRICING.packetsPerBox : 1;
-export const unit = PRICING.priceBasis === 'packet' ? 'packet' : 'box';
+export const unit = PRICING.priceBasis === 'packet' ? 'box' : 'carton';   // shown to customers: a 250g pack is a "box", 50 of them make a "carton"
 export const boxPriceAt = i => PRICING.tiers[i].rate * mult;
 export const LIST_BOX = boxPriceAt(0);
 
@@ -103,7 +103,7 @@ export function priceOrder(items) {
     if (q > 0) lines.push({ ...f, boxes: q });
   }
   const boxes = lines.reduce((s, l) => s + l.boxes, 0);
-  if (boxes < PRICING.minBoxes) throw new Error(`Minimum order is ${PRICING.minBoxes} box`);
+  if (boxes < PRICING.minBoxes) throw new Error(`Minimum order is ${PRICING.minBoxes} carton`);
   const p = pricing(boxes);
   for (const l of lines) {
     l.packets = l.boxes * PRICING.packetsPerBox;

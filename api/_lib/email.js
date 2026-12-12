@@ -25,7 +25,7 @@ function customerHtml(q) {
     <tr>
       <td style="padding:10px 0;border-bottom:1px solid #ECE4D6;font-size:14px;color:#1E1A15">
         <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${l.c};margin-right:8px"></span>${esc(l.name)}
-        <div style="font-size:12px;color:#857C6E;margin-top:2px">${n(l.boxes)} boxes · ${n(l.packets)} packets</div>
+        <div style="font-size:12px;color:#857C6E;margin-top:2px">${n(l.boxes)} carton${l.boxes === 1 ? '' : 's'} · ${n(l.packets)} boxes</div>
       </td>
       <td align="right" style="padding:10px 0;border-bottom:1px solid #ECE4D6;font-size:14px;font-weight:600;color:#1E1A15">${money(l.amount)}</td>
     </tr>`).join('');
@@ -74,7 +74,7 @@ function customerHtml(q) {
 function customerText(q) {
   const { order: o, customer: c } = q;
   return [`Assalamu alaikum ${c.name},`, '', `Your ${BRAND.product} quotation ${q.quoteNo} is attached.`, '',
-    ...o.lines.map(l => `${l.name}: ${l.boxes} boxes (${l.packets} packets) — ${money(l.amount)}`),
+    ...o.lines.map(l => `${l.name}: ${l.boxes} carton${l.boxes === 1 ? '' : 's'} (${l.packets} boxes) — ${money(l.amount)}`),
     '', `Rate: ${money(o.rate)}/${unit}`, `Total: ${money(o.total)} (incl. GST)`, '',
     `Pay to: ${BANK.accountName}, ${BANK.bank}, A/c ${BANK.account}, IFSC ${BANK.ifsc}, ${BANK.branch}`,
     `Then share the payment screenshot or UTR on WhatsApp ${BRAND.whatsappDisplay}.`, '', 'JazakAllahu khairan.'].join('\n');
@@ -96,7 +96,7 @@ export async function sendCustomerEmail(q, pdf) {
 export async function sendBusinessEmail(q, pdf, status) {
   if (!process.env.BUSINESS_EMAIL) return;
   const { order: o, customer: c } = q;
-  const lines = o.lines.map(l => `${l.name}: ${l.boxes} boxes`).join('\n');
+  const lines = o.lines.map(l => `${l.name}: ${l.boxes} carton${l.boxes === 1 ? '' : 's'}`).join('\n');
   await getTransport().sendMail({
     from: from(),
     to: process.env.BUSINESS_EMAIL,
@@ -105,7 +105,7 @@ export async function sendBusinessEmail(q, pdf, status) {
     text: [`New quotation request`, '',
       `Shop: ${c.shop}`, `Contact: ${c.name}`, `Phone: +91 ${c.phone}`, `Email: ${c.email}`, `Address: ${c.addr}`,
       c.gstin ? `GSTIN: ${c.gstin}` : '', c.notes ? `Notes: ${c.notes}` : '', '',
-      lines, '', `Total: ${n(o.boxes)} boxes at ${money(o.rate)}/${unit} = ${money(o.total)} (incl. GST)`,
+      lines, '', `Total: ${n(o.boxes)} cartons at ${money(o.rate)}/${unit} = ${money(o.total)} (incl. GST)`,
       o.total > PRICING.bulkFrom ? `Above ${money(PRICING.bulkFrom)}: eligible for bulk price + mentorship.` : '', '',
       `Sent to customer: email ${status.email}, WhatsApp ${status.whatsapp}`,
       `Chat: https://wa.me/91${c.phone}`].filter(l => l !== '').join('\n'),
