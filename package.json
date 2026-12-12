@@ -1,0 +1,16 @@
+{
+  "name": "fiqr-talbeena-order",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node dev-server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "nodemailer": "^10.6.6",
+    "pdfkit": "^0.21.0"
+  }
+}
