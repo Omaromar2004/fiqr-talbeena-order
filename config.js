@@ -8,7 +8,10 @@
    '/api/quote' works when the whole project is hosted on Vercel.
    On GitHub Pages (static only), set this to your Vercel API, e.g.
    'https://fiqr-talbeena-order.vercel.app/api/quote' */
-export const API_URL = '/api/quote';
+export const API_URL =
+  typeof location !== 'undefined' && location.hostname.endsWith('github.io')
+    ? 'https://fiqr-talbeena-order.vercel.app/api/quote'
+    : '/api/quote';
 
 export const BRAND = {
   company: 'FIQR FOODS',

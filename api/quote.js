@@ -65,7 +65,7 @@ function quoteNumber(date) {
 /* Allow the page to call this API from another domain (e.g. GitHub Pages).
    ALLOWED_ORIGINS: comma-separated, e.g. "https://username.github.io,https://order.fiqrfoods.com" */
 function cors(req, res) {
-  const allowed = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+  const allowed = (process.env.ALLOWED_ORIGINS || 'https://omaromar2004.github.io').split(',').map(s => s.trim()).filter(Boolean);
   const origin = req.headers.origin;
   if (origin && allowed.includes(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
