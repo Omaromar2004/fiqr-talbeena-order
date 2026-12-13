@@ -22,7 +22,7 @@ export const BRAND = {
   whatsappDisplay: '+91 78292 08722',
   address: '1130/12A, 9th Main, SJH Road, Vidyaranyapuram, Mysuru, Karnataka',
   fssai: '11226335000135',
-  gstin: '',                            // add your GSTIN to show it on quotations
+  gstin: '29AFUPO5312G2Z1',
 };
 
 export const BANK = {

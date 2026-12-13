@@ -409,7 +409,7 @@ const slabsEl = $('#slabs');
 slabsEl.innerHTML = PRICING.tiers.map((t, i) => i === 0
   ? `<div class="slab" data-i="0"><b>Full price</b><span>up to ${kShort(PRICING.tiers[1].over)}</span></div>`
   : `<div class="slab" data-i="${i}"><b class="num">₹${t.off} off</b><span>above ${kShort(t.over)}</span></div>`).join('');
-$('#foot').innerHTML = `Prices are per ${PRICING.packetSize} box and include GST: ${FLAVOURS.map(f => `${f.name} ₹${f.price}`).join(', ')}. Each carton has ${PRICING.packetsPerBox} boxes. When your bill at full price is above ${PRICING.tiers.slice(1).map(t => `${k(t.over)} you get ₹${t.off} off`).join(', above ')} on every box in the order.<br>${esc(BRAND.company)} · ${esc(BRAND.address)} · FSSAI Lic. No. ${esc(BRAND.fssai)}`;
+$('#foot').innerHTML = `Prices are per ${PRICING.packetSize} box and include GST: ${FLAVOURS.map(f => `${f.name} ₹${f.price}`).join(', ')}. Each carton has ${PRICING.packetsPerBox} boxes. When your bill at full price is above ${PRICING.tiers.slice(1).map(t => `${k(t.over)} you get ₹${t.off} off`).join(', above ')} on every box in the order.<br>${esc(BRAND.company)} · ${esc(BRAND.address)} · FSSAI Lic. No. ${esc(BRAND.fssai)}${BRAND.gstin ? ` · GSTIN ${esc(BRAND.gstin)}` : ""}`;
 
 /* ---------- cards ---------- */
 const grid = $('#grid'), cards = {};
