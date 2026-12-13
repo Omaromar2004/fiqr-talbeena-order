@@ -63,7 +63,6 @@ export const FLAVOURS = [
 /* Combo packs: "each" cartons of every flavour */
 export const COMBOS = [
   { id: 'combo1', name: 'Combo of 4', each: 1, c: '#B08A44' },
-  { id: 'combo2', name: 'Combo of 8', each: 2, c: '#8A6A2E' },
 ];
 for (const k of COMBOS) {
   k.cartons = k.each * FLAVOURS.length;
