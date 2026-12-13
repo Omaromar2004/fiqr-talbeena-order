@@ -1,6 +1,9 @@
 import nodemailer from 'nodemailer';
 import { BRAND, BANK, PRICING, unit } from '../../config.js';
 import { money, n, fmtDate, esc } from './format.js';
+import fs from 'node:fs';
+
+const UPI_QR = fs.readFileSync(new URL('../../assets/upi-qr.png', import.meta.url));
 
 let transporter;
 export const emailConfigured = () => Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
@@ -57,6 +60,12 @@ function customerHtml(q) {
       <div style="font-size:13px;line-height:1.8;color:#E8E2D6">
         Account name: <b>${esc(BANK.accountName)}</b><br>Bank: ${esc(BANK.bank)}<br>IFSC: <b>${esc(BANK.ifsc)}</b><br>Branch: ${esc(BANK.branch)}<br>Pay by ${esc(BANK.modes)}
       </div>
+      <div style="margin-top:16px;padding-top:16px;border-top:1px solid #3A332A">
+        <div style="font-size:10px;letter-spacing:2px;color:#C6A15B;font-weight:700">OR PAY BY UPI</div>
+        <div style="font-size:18px;font-weight:800;margin:6px 0 12px">${esc(BANK.upi)}</div>
+        <img src="cid:upi-qr" width="170" height="170" alt="UPI QR code for ${esc(BANK.upi)}" style="display:block;width:170px;height:170px;border:6px solid #FFFFFF;border-radius:10px;background:#FFFFFF">
+        <div style="font-size:12px;color:#BDB4A3;margin-top:8px">Scan with any UPI app (PhonePe, Google Pay, Paytm).</div>
+      </div>
       <div style="font-size:12px;color:#BDB4A3;margin-top:10px">Before you pay, check that the account name shows ${esc(BANK.accountName)}.</div>
     </td></tr></table>
   </td></tr>
@@ -77,6 +86,7 @@ function customerText(q) {
     ...o.lines.map(l => `${l.name}: ${l.kind === 'combo' ? `${l.qty} × ${l.desc}` : `${l.boxes} carton${l.boxes === 1 ? '' : 's'}`} (${l.packets} boxes) — ${money(l.amount)}`),
     '', o.off ? `Discount: ${money(o.off)}/${unit} (− ${money(o.savings)})` : '', `Total: ${money(o.total)} (incl. GST)`, '',
     `Pay to: ${BANK.accountName}, ${BANK.bank}, A/c ${BANK.account}, IFSC ${BANK.ifsc}, ${BANK.branch}`,
+    `Or pay by UPI: ${BANK.upi} (${BANK.accountName}). The UPI QR code is in the PDF.`,
     `Then share the payment screenshot or UTR on WhatsApp ${BRAND.whatsappDisplay}.`, '', 'JazakAllahu khairan.'].join('\n');
 }
 
@@ -88,7 +98,10 @@ export async function sendCustomerEmail(q, pdf) {
     subject: `Your ${BRAND.product} quotation ${q.quoteNo} — ${money(q.order.total)}`,
     html: customerHtml(q),
     text: customerText(q),
-    attachments: [{ filename: `${q.quoteNo}.pdf`, content: pdf, contentType: 'application/pdf' }],
+    attachments: [
+      { filename: `${q.quoteNo}.pdf`, content: pdf, contentType: 'application/pdf' },
+      { filename: 'upi-qr.png', content: UPI_QR, contentType: 'image/png', cid: 'upi-qr' },
+    ],
   });
 }
 

@@ -31,7 +31,9 @@ export const BANK = {
   account: '257829208722',
   ifsc: 'INDB0002281',
   branch: 'JP Nagar, Mysuru',
-  modes: 'NEFT · RTGS · IMPS',
+  modes: 'NEFT · RTGS · IMPS · UPI',
+  upi: '7829208722-6@ybl',             // PhonePe UPI ID; QR image is assets/upi-qr.png
+  upiQr: 'assets/upi-qr.png',
 };
 
 export const PRICING = {

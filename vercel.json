@@ -1,5 +1,5 @@
 {
   "functions": {
-    "api/quote.js": { "includeFiles": "api/_fonts/**", "maxDuration": 30 }
+    "api/quote.js": { "includeFiles": "{api/_fonts/**,assets/upi-qr.png}", "maxDuration": 30 }
   }
 }

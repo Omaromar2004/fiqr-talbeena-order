@@ -270,6 +270,11 @@ form{margin-top:18px;display:grid;gap:12px}
 .pay-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
 .pay-grid div{font-size:14px;font-weight:600}
 .pay-grid .row{display:flex;align-items:center;gap:8px}
+.upi{display:flex;gap:14px;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12)}
+.upi img{flex:none;width:132px;height:132px;background:#fff;border-radius:8px;padding:4px}
+.upi b{font-size:15px;word-break:break-all}
+.upi .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px}
+.upi p{margin-top:6px;font-size:12px;line-height:1.45;color:rgba(255,255,255,.65)}
 .pay-note{margin-top:14px;font-size:12px;line-height:1.5;color:rgba(255,255,255,.65)}
 .done-actions{display:grid;gap:10px;margin-top:14px}
 .btn-out{height:48px;border-radius:8px;border:1px solid var(--line);font-weight:700;font-size:14.5px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--ink);background:#fff}
@@ -673,6 +678,12 @@ function showDone(q, d){
       <div><div class="k">Bank</div>${esc(BANK.bank)}</div>
       <div><div class="k">IFSC</div><span class="row">${esc(BANK.ifsc)} <button class="copy" data-copy="${esc(BANK.ifsc)}">Copy</button></span></div>
       <div><div class="k">Branch</div>${esc(BANK.branch)}</div>
+    </div>
+    <div class="upi">
+      <img src="${esc(BANK.upiQr)}" alt="UPI QR code" width="132" height="132">
+      <div><div class="k">Or pay by UPI</div>
+        <span class="row"><b>${esc(BANK.upi)}</b> <button class="copy" data-copy="${esc(BANK.upi)}">Copy</button></span>
+        <p>Scan the QR with PhonePe, Google Pay or Paytm, or copy the UPI ID.</p></div>
     </div>
     <p class="pay-note">Pay by ${esc(BANK.modes)}. Before paying, check that the account name shows <b>${esc(BANK.accountName)}</b>. Then share the payment screenshot or UTR number with us on WhatsApp ${esc(BRAND.whatsappDisplay)}.</p>`;
   $('#proof').href = waLink(`Assalamu alaikum, I have paid ${money(q.total)} for quotation ${q.quoteNo} (${d.shop}).\nUTR / reference: `);

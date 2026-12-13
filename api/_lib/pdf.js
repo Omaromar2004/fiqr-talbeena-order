@@ -10,6 +10,7 @@ const FONTS = {
   bold: font('Manrope_700Bold'),
   disp: font('Marcellus_400Regular'),
 };
+const UPI_QR = fs.readFileSync(new URL('../../assets/upi-qr.png', import.meta.url));
 const C = { dark: '#1E1A15', gold: '#C6A15B', gold2: '#E9D196', muted: '#857C6E', line: '#ECE4D6',
             cream: '#FAF6EE', ink: '#1E1A15', green: '#2F7D4F', soft: '#BDB4A3' };
 
@@ -125,29 +126,17 @@ export function buildQuotePdf(q) {
       doc.font('reg').fontSize(9).fillColor(C.muted).text(c.notes, M, doc.y + 4, { width: CW - sw - 30, height: 60, ellipsis: true });
     }
 
-    /* ---------- payment details ---------- */
-    y = Math.max(totalsBottom, doc.y) + 18;
-    const ph = 146;
-    doc.roundedRect(M, y, CW, ph, 14).fill(C.dark);
-    const px = M + 20;
-    doc.font('bold').fontSize(7.5).fillColor(C.gold).text('PAY TO OUR COMPANY ACCOUNT', px, y + 16, { characterSpacing: 1.8 });
-    doc.font('bold').fontSize(22).fillColor('#FFFFFF').text(BANK.account, px, y + 28, { characterSpacing: 1 });
-    doc.font('reg').fontSize(8.5).fillColor(C.soft).text(`Pay by ${BANK.modes}`, px, y + 34, { width: CW - 40, align: 'right' });
-    const fields = [['ACCOUNT NAME', BANK.accountName], ['BANK', BANK.bank], ['IFSC', BANK.ifsc], ['BRANCH', BANK.branch]];
-    const fw = (CW - 40) / 4;
-    fields.forEach(([k, v], i) => {
-      doc.font('bold').fontSize(7).fillColor(C.gold).text(k, px + fw * i, y + 62, { characterSpacing: 1.4 });
-      doc.font('semi').fontSize(10.5).fillColor('#FFFFFF').text(v, px + fw * i, y + 73, { width: fw - 8 });
-    });
-    doc.moveTo(px, y + 96).lineTo(M + CW - 20, y + 96).lineWidth(.6).strokeColor('#3A332A').stroke();
-    doc.font('semi').fontSize(8.5).fillColor(C.gold2)
-      .text(`After you pay: send the payment screenshot or UTR number on WhatsApp ${BRAND.whatsappDisplay}. We confirm your payment and process your order.`, px, y + 104, { width: CW - 40 });
-    doc.font('reg').fontSize(7.8).fillColor(C.soft)
-      .text(`Before you pay, check that the account name shows ${BANK.accountName}. If anything looks different, call us first.`, px, doc.y + 3, { width: CW - 40 });
+    /* ---------- footer (drawn on every page) ---------- */
+    function drawFooter() {
+      const fy = H - 44;
+      doc.moveTo(M, fy).lineTo(M + CW, fy).lineWidth(.7).strokeColor(C.line).stroke();
+      doc.font('disp').fontSize(11).fillColor(C.ink).text('JazakAllahu khairan for your trust.', M, fy + 12);
+      doc.font('reg').fontSize(7.5).fillColor(C.muted)
+        .text(`${BRAND.company} · A company of ${BRAND.group}`, M, fy + 11, { width: CW, align: 'right' })
+        .text(`WhatsApp / Call ${BRAND.whatsappDisplay} · FSSAI Lic. No. ${BRAND.fssai}`, M, fy + 22, { width: CW, align: 'right' });
+    }
 
-    /* ---------- terms ---------- */
-    y += ph + 18;
-    doc.font('bold').fontSize(7.5).fillColor(C.gold).text('TERMS', M, y, { characterSpacing: 1.8 });
+    /* ---------- payment details ---------- */
     const terms = [
       'All prices are inclusive of GST.',
       `This quotation is valid until ${fmtDate(q.validUntil)}.`,
@@ -155,18 +144,48 @@ export function buildQuotePdf(q) {
       'Your order is processed once payment is confirmed.',
     ];
     if (o.total > PRICING.bulkFrom) terms.push(`Your bill is above ${money(PRICING.bulkFrom)}: contact us for a special bulk price and free FiqrMedia marketing mentorship.`);
+    doc.font('reg').fontSize(8);
+    const termsH = 13 + terms.reduce((h, t) => h + doc.heightOfString(`•  ${t}`, { width: CW }) + 1, 0);
+    y = Math.max(totalsBottom, doc.y) + 16;
+    const ph = 176;
+    if (y + ph + 14 + termsH > H - 50) {             // too long for one page: payment + terms go on page 2
+      drawFooter();
+      doc.addPage({ size: 'A4', margin: 0 });
+      doc.font('bold').fontSize(7.5).fillColor(C.gold).text(`QUOTATION ${q.quoteNo} · CONTINUED`, M, M, { characterSpacing: 1.6 });
+      y = M + 24;
+    }
+    doc.roundedRect(M, y, CW, ph, 14).fill(C.dark);
+    const px = M + 20;
+    const qs = 104, qx = M + CW - 20 - qs, qy = y + 14;           // UPI QR on the right
+    const lw = qx - 18 - px;                                       // width left of the QR
+    doc.roundedRect(qx - 4, qy - 4, qs + 8, qs + 8, 8).fill('#FFFFFF');
+    doc.image(UPI_QR, qx, qy, { width: qs, height: qs });
+    doc.font('bold').fontSize(7).fillColor(C.gold).text('SCAN TO PAY · UPI', qx - 4, qy + qs + 9, { width: qs + 8, align: 'center', characterSpacing: 1.2 });
+    doc.font('bold').fontSize(7.5).fillColor(C.gold).text('PAY TO OUR COMPANY ACCOUNT', px, y + 16, { characterSpacing: 1.8 });
+    doc.font('bold').fontSize(22).fillColor('#FFFFFF').text(BANK.account, px, y + 28, { characterSpacing: 1 });
+    doc.font('reg').fontSize(8.5).fillColor(C.soft).text(`Pay by ${BANK.modes}`, px, y + 34, { width: lw, align: 'right' });
+    const fields = [['ACCOUNT NAME', BANK.accountName], ['BANK', BANK.bank], ['IFSC', BANK.ifsc], ['BRANCH', BANK.branch]];
+    const fw = lw / 4;
+    fields.forEach(([k, v], i) => {
+      doc.font('bold').fontSize(7).fillColor(C.gold).text(k, px + fw * i, y + 62, { characterSpacing: 1.4 });
+      doc.font('semi').fontSize(10.5).fillColor('#FFFFFF').text(v, px + fw * i, y + 73, { width: fw - 8 });
+    });
+    doc.font('bold').fontSize(7).fillColor(C.gold).text('UPI ID', px, y + 104, { characterSpacing: 1.4 });
+    doc.font('semi').fontSize(10.5).fillColor('#FFFFFF').text(`${BANK.upi}  ·  ${BANK.accountName}`, px + 44, y + 101.5, { width: lw - 44 });
+    doc.moveTo(px, y + 132).lineTo(qx - 14, y + 132).lineWidth(.6).strokeColor('#3A332A').stroke();
+    doc.font('semi').fontSize(8.5).fillColor(C.gold2)
+      .text(`After you pay: send the payment screenshot or UTR number on WhatsApp ${BRAND.whatsappDisplay}. We confirm your payment and process your order.`, px, y + 139, { width: CW - 40 });
+    doc.font('reg').fontSize(7.8).fillColor(C.soft)
+      .text(`Before you pay, check that the account name shows ${BANK.accountName}. If anything looks different, call us first.`, px, doc.y + 3, { width: CW - 40 });
+
+    /* ---------- terms ---------- */
+    y += ph + 14;
+    doc.font('bold').fontSize(7.5).fillColor(C.gold).text('TERMS', M, y, { characterSpacing: 1.8 });
     doc.font('reg').fontSize(8).fillColor(C.muted);
     let tyy = y + 13;
     for (const t of terms) { doc.text(`•  ${t}`, M, tyy, { width: CW }); tyy = doc.y + 1; }
 
-    /* ---------- footer ---------- */
-    const fy = H - 44;
-    doc.moveTo(M, fy).lineTo(M + CW, fy).lineWidth(.7).strokeColor(C.line).stroke();
-    doc.font('disp').fontSize(11).fillColor(C.ink).text('JazakAllahu khairan for your trust.', M, fy + 12);
-    doc.font('reg').fontSize(7.5).fillColor(C.muted)
-      .text(`${BRAND.company} · A company of ${BRAND.group}`, M, fy + 11, { width: CW, align: 'right' })
-      .text(`WhatsApp / Call ${BRAND.whatsappDisplay} · FSSAI Lic. No. ${BRAND.fssai}`, M, fy + 22, { width: CW, align: 'right' });
-
+    drawFooter();
     doc.end();
   });
 }
