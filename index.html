@@ -86,6 +86,7 @@ input,textarea{font:inherit;color:inherit}
 .chips button:hover{border-color:var(--c)}
 .chips button:active{background:var(--c2)}
 .combo-head{margin:26px 4px 10px;text-align:center}
+.combo-head.first{margin-top:6px}
 .combo-head h2{font-family:var(--display);font-weight:400;font-size:22px}
 .combo-head p{font-size:12.5px;color:var(--muted);margin-top:2px}
 .combos{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px}
@@ -304,9 +305,10 @@ form{margin-top:18px;display:grid;gap:12px}
     <div>
       <div class="label">Bigger bill, lower price · discount on every box</div>
       <section class="slabs" id="slabs"></section>
-      <section class="grid" id="grid"></section>
-      <div class="combo-head"><h2>Combo packs</h2><p>All four flavours in one go</p></div>
+      <div class="combo-head first"><h2>Combo pack</h2><p>All four flavours in one go</p></div>
       <section class="combos grid-c" id="combos"></section>
+      <div class="combo-head"><h2>Single flavours</h2><p>Pick cartons of each flavour</p></div>
+      <section class="grid" id="grid"></section>
     </div>
 
     <aside class="dock" id="dock" aria-label="Order summary">
