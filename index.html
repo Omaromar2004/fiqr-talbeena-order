@@ -85,7 +85,21 @@ input,textarea{font:inherit;color:inherit}
 .chips button{height:32px;border-radius:8px;border:1px solid var(--line);font-size:12.5px;font-weight:700;transition:background .15s,border-color .15s}
 .chips button:hover{border-color:var(--c)}
 .chips button:active{background:var(--c2)}
+.combo-head{margin:26px 4px 10px;text-align:center}
+.combo-head h2{font-family:var(--display);font-weight:400;font-size:22px}
+.combo-head p{font-size:12.5px;color:var(--muted);margin-top:2px}
+.combos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.combo{background:#FBF3E1;border-color:#E7D3A8}
+.combo.has{border-color:var(--c);background:#F8EBCC}
+.combo .media{background:#F1DFB7;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 8px}
+.combo .media img{height:62px;width:auto;border-radius:3px;flex:0 1 auto;min-width:0;max-width:24%;object-fit:contain}
+.combo .tagline{position:absolute;left:8px;top:8px;background:var(--c);color:#fff;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:3px 7px;border-radius:5px}
+.combo .media{position:relative}
+.combo .row1 p{color:#7A5C22}
+.price-tag{font-size:11.5px;color:var(--muted);font-weight:600;margin-top:2px}
 @media (min-width:620px){
+  .combos{gap:14px}
+  .combo .media img{height:96px}
   .grid{gap:14px}
   .card{padding:10px}
   .media{height:150px}
@@ -283,14 +297,16 @@ form{margin-top:18px;display:grid;gap:12px}
     <div class="eyebrow">Wholesale order</div>
     <div class="ar" lang="ar">تلبينة</div>
     <h1>Fiqr Talbeena</h1>
-    <p>Order by the carton: 50 boxes of 250g in every carton. Prices include GST and drop as your bill grows.</p>
+    <p>Order by the carton: 50 boxes of 250g in every carton. Prices include GST, and every box gets cheaper as your bill grows.</p>
   </section>
 
   <div class="layout">
     <div>
-      <div class="label">Price per box · incl. GST</div>
+      <div class="label">Bigger bill, lower price · discount on every box</div>
       <section class="slabs" id="slabs"></section>
       <section class="grid" id="grid"></section>
+      <div class="combo-head"><h2>Combo packs</h2><p>All four flavours in one go</p></div>
+      <section class="combos grid-c" id="combos"></section>
     </div>
 
     <aside class="dock" id="dock" aria-label="Order summary">
@@ -361,7 +377,7 @@ form{margin-top:18px;display:grid;gap:12px}
 </div>
 
 <script type="module">
-import { API_URL, BRAND, BANK, PRICING, FLAVOURS, unit, pricing, slabBoxRanges } from './config.js';
+import { API_URL, BRAND, BANK, PRICING, FLAVOURS, COMBOS, unit, pricing, comboListPrice } from './config.js';
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -380,20 +396,20 @@ const store = {
 const waLink = text => `https://wa.me/${BRAND.whatsapp}?text=${encodeURIComponent(text)}`;
 $('#waTop').href = waLink('Assalamu alaikum, I have a question about a Fiqr Talbeena wholesale order.');
 
-let state = Object.fromEntries(FLAVOURS.map(f => [f.id, 0]));
-try { const s = JSON.parse(store.get(K) || '{}'); for (const f of FLAVOURS) if (Number.isInteger(s[f.id]) && s[f.id] >= 0) state[f.id] = s[f.id]; } catch(e){}
+const ITEMS = [...FLAVOURS, ...COMBOS];
+let state = Object.fromEntries(ITEMS.map(f => [f.id, 0]));
+try { const s = JSON.parse(store.get(K) || '{}'); for (const f of ITEMS) if (Number.isInteger(s[f.id]) && s[f.id] >= 0) state[f.id] = s[f.id]; } catch(e){}
 const save = () => store.set(K, JSON.stringify(state));
-const totalBoxes = () => FLAVOURS.reduce((s, f) => s + (state[f.id] || 0), 0);
+const P = () => pricing(state);
+const k = v => '₹' + n.format(v);
+const kShort = v => v >= 100000 ? '₹' + (v / 100000) + 'L' : '₹' + (v / 1000) + 'k';
 
 /* ---------- slabs ---------- */
-const slabsEl = $('#slabs'), ranges = slabBoxRanges();
-slabsEl.innerHTML = PRICING.tiers.map((t, i) => {
-  const r = ranges[i];
-  const txt = r.to === Infinity ? `${r.from}+ cartons` : r.from === r.to ? `${r.from} carton${r.from > 1 ? 's' : ''}` : `${r.from}–${r.to} cartons`;
-  return `<div class="slab" data-i="${i}"><b class="num">₹${t.rate}</b><span>${txt}</span></div>`;
-}).join('');
-const k = v => '₹' + n.format(v);
-$('#foot').innerHTML = `All prices are per ${PRICING.packetSize} box and include GST. Each carton has ${PRICING.packetsPerBox} boxes. Your slab is set by your bill amount at ₹${PRICING.tiers[0].rate}/${unit}: up to ${k(PRICING.tiers[0].upTo)} ₹${PRICING.tiers[0].rate}, up to ${k(PRICING.tiers[1].upTo)} ₹${PRICING.tiers[1].rate}, up to ${k(PRICING.tiers[2].upTo)} ₹${PRICING.tiers[2].rate}, above that ₹${PRICING.tiers[3].rate}. The slab rate applies to every box in the order. Ordering above ${k(PRICING.bulkFrom)}? Ask us about a special price and free FiqrMedia marketing mentorship.<br>${esc(BRAND.company)} · ${esc(BRAND.address)} · FSSAI Lic. No. ${esc(BRAND.fssai)}`;
+const slabsEl = $('#slabs');
+slabsEl.innerHTML = PRICING.tiers.map((t, i) => i === 0
+  ? `<div class="slab" data-i="0"><b>Full price</b><span>up to ${kShort(PRICING.tiers[1].over)}</span></div>`
+  : `<div class="slab" data-i="${i}"><b class="num">₹${t.off} off</b><span>above ${kShort(t.over)}</span></div>`).join('');
+$('#foot').innerHTML = `Prices are per ${PRICING.packetSize} box and include GST: ${FLAVOURS.map(f => `${f.name} ₹${f.price}`).join(', ')}. Each carton has ${PRICING.packetsPerBox} boxes. When your bill at full price is above ${PRICING.tiers.slice(1).map(t => `${k(t.over)} you get ₹${t.off} off`).join(', above ')} on every box in the order.<br>${esc(BRAND.company)} · ${esc(BRAND.address)} · FSSAI Lic. No. ${esc(BRAND.fssai)}`;
 
 /* ---------- cards ---------- */
 const grid = $('#grid'), cards = {};
@@ -415,7 +431,7 @@ grid.innerHTML = FLAVOURS.map((f, i) => `
   </div>
   <div class="body">
     <div class="row1">
-      <div><h3>${f.name}</h3><p>${PRICING.packetsPerBox} × ${PRICING.packetSize} boxes per carton</p></div>
+      <div><h3>${f.name}</h3><p>${PRICING.packetsPerBox} × ${PRICING.packetSize} boxes per carton</p><div class="price-tag num">₹${f.price}/box</div></div>
       <div class="line"><span class="line-total num">₹0</span><span class="line-sub num">0 boxes</span></div>
     </div>
     <div class="card-ctrl">
@@ -432,24 +448,52 @@ grid.innerHTML = FLAVOURS.map((f, i) => `
   </div>
 </article>`).join('');
 
-FLAVOURS.forEach(f => {
-  const el = grid.querySelector(`[data-id="${f.id}"]`);
-  cards[f.id] = { f, el, carton: $('.carton', el), badge: $('.count-badge', el), input: $('.qty', el),
+const combosEl = $('#combos');
+combosEl.innerHTML = COMBOS.map((c, i) => `
+<article class="card combo" data-id="${c.id}" style="--c:${c.c};--c2:#F1DFB7">
+  <div class="media">
+    <span class="tagline">${c.cartons} cartons</span>
+    ${FLAVOURS.map(f => `<img src="${f.img}" alt="" width="360" height="502" loading="lazy">`).join('')}
+  </div>
+  <div class="body">
+    <div class="row1">
+      <div><h3>${c.name}</h3><p>${c.desc}</p><div class="price-tag num">${k(comboListPrice(c))} per combo</div></div>
+      <div class="line"><span class="line-total num">₹0</span><span class="line-sub num">0 boxes</span></div>
+    </div>
+    <div class="card-ctrl">
+      <div class="stepper">
+        <button class="st-btn minus" data-d="-1" aria-label="Remove one ${c.name}">−</button>
+        <input class="qty" type="text" inputmode="numeric" pattern="[0-9]*" value="0" aria-label="${c.name}, number of combos">
+        <button class="st-btn plus" data-d="1" aria-label="Add one ${c.name}">+</button>
+      </div>
+      <div class="chips">
+        <button data-d="2" aria-label="Add 2 ${c.name}">+2</button>
+        <button data-d="5" aria-label="Add 5 ${c.name}">+5</button>
+      </div>
+    </div>
+  </div>
+</article>`).join('');
+
+ITEMS.forEach(f => {
+  const el = document.querySelector(`.card[data-id="${f.id}"]`);
+  cards[f.id] = { f, el, carton: $('.carton', el), badge: $('.count-badge', el), combo: !el.querySelector('.carton'), input: $('.qty', el),
                   minus: $('.minus', el), lt: $('.line-total', el), ls: $('.line-sub', el) };
 });
 
-grid.addEventListener('click', e => {
-  const b = e.target.closest('button[data-d]'); if (!b) return;
-  const id = b.closest('.card').dataset.id;
-  setQty(id, state[id] + Number(b.dataset.d));
-});
-grid.addEventListener('focusin', e => { if (e.target.classList.contains('qty')) setTimeout(() => e.target.select(), 0); });
-grid.addEventListener('input', e => { if (e.target.classList.contains('qty')) e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); });
-grid.addEventListener('change', e => {
-  if (!e.target.classList.contains('qty')) return;
-  setQty(e.target.closest('.card').dataset.id, parseInt(e.target.value || '0', 10));
-});
-grid.addEventListener('keydown', e => { if (e.target.classList.contains('qty') && e.key === 'Enter') e.target.blur(); });
+for (const box of [grid, combosEl]) {
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button[data-d]'); if (!b) return;
+    const id = b.closest('.card').dataset.id;
+    setQty(id, state[id] + Number(b.dataset.d));
+  });
+  box.addEventListener('focusin', e => { if (e.target.classList.contains('qty')) setTimeout(() => e.target.select(), 0); });
+  box.addEventListener('input', e => { if (e.target.classList.contains('qty')) e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); });
+  box.addEventListener('change', e => {
+    if (!e.target.classList.contains('qty')) return;
+    setQty(e.target.closest('.card').dataset.id, parseInt(e.target.value || '0', 10));
+  });
+  box.addEventListener('keydown', e => { if (e.target.classList.contains('qty') && e.key === 'Enter') e.target.blur(); });
+}
 
 function setQty(id, v){
   v = Math.max(0, Math.min(PRICING.maxBoxes, Math.round(v) || 0));
@@ -457,9 +501,9 @@ function setQty(id, v){
   if (v === prev){ c.input.value = v; return; }
   state[id] = v; save();
   c.input.value = v;
-  if (v > prev) playFill(c, v - prev);
+  if (v > prev && !c.combo) playFill(c, v - prev);
   else {
-    if (v === 0) c.carton.classList.remove('full', 'play');
+    if (v === 0 && c.carton) c.carton.classList.remove('full', 'play');
     renderDock();
   }
   renderCards();
@@ -475,14 +519,15 @@ function playFill(c, delta){
 }
 
 function renderCards(){
-  const p = pricing(totalBoxes());
-  FLAVOURS.forEach(f => {
+  const p = P();
+  ITEMS.forEach(f => {
     const c = cards[f.id], q = state[f.id];
     c.el.classList.toggle('has', q > 0);
     c.minus.disabled = q === 0;
-    c.badge.textContent = n.format(q);
-    c.lt.textContent = money(q * p.boxRate);
-    c.ls.textContent = `${n.format(q * PRICING.packetsPerBox)} boxes`;
+    if (c.badge) c.badge.textContent = n.format(q);
+    const ln = p.lines.find(l => l.id === f.id);
+    c.lt.textContent = money(ln ? ln.amount : 0);
+    c.ls.textContent = bx(ln ? ln.packets : 0);
   });
 }
 
@@ -504,7 +549,7 @@ function setBar(p){
   bar.setAttribute('aria-valuenow', Math.round(p.pct * 100));
 }
 function renderDock(){
-  const p = pricing(totalBoxes());
+  const p = P();
   $('#boxCount').textContent = n.format(p.boxes);
   $('#pktCount').textContent = n.format(p.packets);
   tween(totalEl, p.total);
@@ -514,9 +559,9 @@ function renderDock(){
   const msg = $('#msg');
   if (p.boxes === 0) msg.innerHTML = 'Add cartons to start your order';
   else if (p.last) msg.innerHTML = '<b>Best price unlocked</b>';
-  else msg.innerHTML = `Add <b class="num">${n.format(p.toNext)}</b> more carton${p.toNext > 1 ? 's' : ''} for <b class="num">₹${p.nextRate}/${unit}</b>`;
+  else msg.innerHTML = `Add <b class="num">${k(p.toNextAmt)}</b> more for <b class="num">₹${p.nextOff} off</b> every box`;
 
-  const tag = $('#tag'), tagTxt = `₹${p.rate}/${unit}`;
+  const tag = $('#tag'), tagTxt = p.off ? `₹${p.off} off/box` : 'Full price';
   if (tag.textContent !== tagTxt) tag.textContent = tagTxt;
 
   slabsEl.querySelectorAll('.slab').forEach((s, i) => s.classList.toggle('on', i === p.ti));
@@ -526,12 +571,12 @@ function renderDock(){
   prevTi = p.ti;
 
   $('#dockLines').innerHTML = p.boxes
-    ? FLAVOURS.filter(f => state[f.id] > 0).map(f => `<div class="dl"><span><i style="background:${f.c}"></i>${f.name} <em class="num">× ${n.format(state[f.id])}</em></span><span class="num">${money(state[f.id] * p.boxRate)}</span></div>`).join('')
+    ? p.lines.map(l => `<div class="dl"><span><i style="background:${l.c}"></i>${l.name} <em class="num">× ${n.format(l.qty)}</em></span><span class="num">${money(l.amount)}</span></div>`).join('')
     : '<div class="dl-empty">No cartons added yet</div>';
 }
 
 function celebrate(p){
-  toast(`Unlocked <b>₹${p.rate}/${unit}</b> · saving ${money(p.savings)}`);
+  toast(`Unlocked <b>₹${p.off} off</b> every box · saving ${money(p.savings)}`);
   if (navigator.vibrate) try { navigator.vibrate([12, 40, 18]); } catch(e){}
 }
 
@@ -550,25 +595,23 @@ form.elements.gstin.addEventListener('input', e => { e.target.value = e.target.v
 let lastQuote = null;
 
 function orderText(){
-  const p = pricing(totalBoxes());
+  const p = P();
   const L = ['Assalamu alaikum, I would like to order Fiqr Talbeena:', ''];
-  FLAVOURS.filter(f => state[f.id] > 0).forEach(f => L.push(`• ${f.name}: ${ct(state[f.id])}`));
-  L.push('', `Total: ${ct(p.boxes)} (${bx(p.packets)})`, `Rate: ₹${p.rate}/${unit} · Amount: ${money(p.total)} incl. GST`);
+  p.lines.forEach(l => L.push(`• ${l.name}: ${l.kind === 'combo' ? `${n.format(l.qty)} combo${l.qty > 1 ? 's' : ''} (${ct(l.boxes)})` : ct(l.qty)}`));
+  L.push('', `Total: ${ct(p.boxes)} (${bx(p.packets)})`, `${p.off ? `Discount: ₹${p.off}/box · ` : ''}Amount: ${money(p.total)} incl. GST`);
   return L.join('\n');
 }
 
 function openSheet(){
-  const p = pricing(totalBoxes());
-  $('#lines').innerHTML = FLAVOURS.filter(f => state[f.id] > 0).map(f => `
-    <div class="ln"><div><i style="background:${f.c}"></i>${f.name}<small class="num">${ct(state[f.id])} · ${bx(state[f.id]*PRICING.packetsPerBox)}</small></div>
-    <span class="num">${money(state[f.id] * p.boxRate)}</span></div>`).join('');
+  const p = P();
+  $('#lines').innerHTML = p.lines.map(l => `
+    <div class="ln"><div><i style="background:${l.c}"></i>${l.name}<small class="num">${l.kind === 'combo' ? `${n.format(l.qty)} × ${l.desc}` : `${ct(l.qty)} · ₹${l.rate}/box`} · ${bx(l.packets)}</small></div>
+    <span class="num">${money(l.amount)}</span></div>`).join('');
   $('#sum').innerHTML = `
-    <div><span>Total cartons</span><span class="num">${n.format(p.boxes)} (${n.format(p.packets)} boxes)</span></div>
-    <div><span>Slab rate</span><span class="num">₹${p.rate}/${unit}</span></div>
-    ${p.savings > 0 ? `<div><span>At list rate (₹${PRICING.tiers[0].rate})</span><span class="num">${money(p.list)}</span></div>
-    <div class="sv"><span>Slab savings</span><span class="num">−${money(p.savings)}</span></div>` : ''}
-    <div class="grand"><span>Total<small>Inclusive of GST</small></span><span class="num">${money(p.total)}</span></div>
-    ${p.total > PRICING.bulkFrom ? `<div class="bulk">Your bill is above ${k(PRICING.bulkFrom)}: you may qualify for a special bulk price and free FiqrMedia marketing mentorship. We'll mention it on your quotation.</div>` : ''}`;
+    <div><span>Total cartons</span><span class="num">${n.format(p.boxes)} (${bx(p.packets)})</span></div>
+    ${p.savings > 0 ? `<div><span>At full price</span><span class="num">${money(p.list)}</span></div>
+    <div class="sv"><span>Discount (₹${p.off} × ${n.format(p.packets)} boxes)</span><span class="num">−${money(p.savings)}</span></div>` : ''}
+    <div class="grand"><span>Total<small>Inclusive of GST</small></span><span class="num">${money(p.total)}</span></div>`;
   errEl.hidden = true;
   $('#quoteForm').hidden = false; $('#done').hidden = true;
   $('#sheetTitle').textContent = 'Your quotation';
@@ -652,7 +695,7 @@ $('#dl').addEventListener('click', () => {
 });
 
 $('#newOrder').addEventListener('click', () => {
-  FLAVOURS.forEach(f => { state[f.id] = 0; cards[f.id].input.value = 0; cards[f.id].carton.classList.remove('full','play'); });
+  ITEMS.forEach(f => { state[f.id] = 0; cards[f.id].input.value = 0; cards[f.id].carton?.classList.remove('full','play'); });
   save(); renderCards(); renderDock(); form.elements.notes.value = ''; lastQuote = null; closeSheet();
 });
 
@@ -660,7 +703,7 @@ $('#newOrder').addEventListener('click', () => {
 addEventListener('scroll', () => $('#top').classList.toggle('scrolled', scrollY > 4), { passive:true });
 
 /* ---------- init ---------- */
-FLAVOURS.forEach(f => { const c = cards[f.id]; c.input.value = state[f.id]; if (state[f.id] > 0) c.carton.classList.add('full'); });
+ITEMS.forEach(f => { const c = cards[f.id]; c.input.value = state[f.id]; if (state[f.id] > 0) c.carton?.classList.add('full'); });
 renderCards(); renderDock();
 </script>
 </body>

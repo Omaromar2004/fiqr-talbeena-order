@@ -71,7 +71,7 @@ export function buildQuotePdf(q) {
     let y = Math.max(yFrom, yTo) + 18;
     const cols = [
       { k: '#', x: M + 10, w: 16, a: 'left' },
-      { k: 'Flavour', x: M + 30, w: 170, a: 'left' },
+      { k: 'Item', x: M + 30, w: 170, a: 'left' },
       { k: 'Cartons', x: M + 200, w: 60, a: 'right' },
       { k: 'Boxes', x: M + 262, w: 70, a: 'right' },
       { k: `Rate / ${unit}`, x: M + 334, w: 80, a: 'right' },
@@ -86,11 +86,11 @@ export function buildQuotePdf(q) {
       doc.font('reg').fontSize(9.5).fillColor(C.muted).text(String(i + 1), cols[0].x, cy, { width: cols[0].w });
       doc.circle(cols[1].x + 4, cy + 5.5, 4).fill(l.c);
       doc.font('semi').fontSize(10.5).fillColor(C.ink).text(l.name, cols[1].x + 14, cy - 1, { width: cols[1].w - 14 });
-      doc.font('reg').fontSize(7.5).fillColor(C.muted).text(`${PRICING.packetsPerBox} × ${PRICING.packetSize} boxes per carton`, cols[1].x + 14, cy + 12, { width: cols[1].w - 14 });
+      doc.font('reg').fontSize(7.5).fillColor(C.muted).text(l.kind === 'combo' ? `${n(l.qty)} × ${l.desc}` : l.desc, cols[1].x + 14, cy + 12, { width: cols[1].w - 14 });
       doc.font('reg').fontSize(10).fillColor(C.ink)
         .text(n(l.boxes), cols[2].x, cy, { width: cols[2].w, align: 'right' })
         .text(n(l.packets), cols[3].x, cy, { width: cols[3].w, align: 'right' })
-        .text(money(o.rate), cols[4].x, cy, { width: cols[4].w, align: 'right' });
+        .text(l.rate ? money(l.rate) : 'Mixed', cols[4].x, cy, { width: cols[4].w, align: 'right' });
       doc.font('semi').fontSize(10).fillColor(C.ink).text(money(l.amount), cols[5].x, cy, { width: cols[5].w, align: 'right' });
       y += 33;
       doc.moveTo(M, y).lineTo(M + CW, y).lineWidth(.7).strokeColor(C.line).stroke();
@@ -106,10 +106,9 @@ export function buildQuotePdf(q) {
     };
     const ty = y;
     row('Total cartons', `${n(o.boxes)} (${n(o.packets)} boxes)`);
-    row('Slab rate', `${money(o.rate)} / ${unit}`);
     if (o.savings > 0) {
-      row(`At list rate (${money(PRICING.tiers[0].rate)} / ${unit})`, money(o.list));
-      row('Slab savings', `− ${money(o.savings)}`, C.green);
+      row('At full price', money(o.list));
+      row(`Discount (${money(o.off)} / ${unit})`, `− ${money(o.savings)}`, C.green);
     }
     y += 4;
     doc.roundedRect(sx, y, sw, 46, 10).fill(C.dark);
@@ -152,7 +151,7 @@ export function buildQuotePdf(q) {
     const terms = [
       'All prices are inclusive of GST.',
       `This quotation is valid until ${fmtDate(q.validUntil)}.`,
-      `The slab rate is set by the total bill amount and applies to every ${unit} in this order.`,
+      `Discount slabs (on the bill at full price): above ${PRICING.tiers.slice(1).map(t => `${money(t.over)} ${money(t.off)} off`).join(', above ')} per ${unit}.`,
       'Your order is processed once payment is confirmed.',
     ];
     if (o.total > PRICING.bulkFrom) terms.push(`Your bill is above ${money(PRICING.bulkFrom)}: contact us for a special bulk price and free FiqrMedia marketing mentorship.`);

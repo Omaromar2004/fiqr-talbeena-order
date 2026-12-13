@@ -75,6 +75,27 @@ function cors(req, res) {
   }
 }
 
+/* Every quotation is added as a row to a Google Sheet (see orders-sheet.gs). */
+async function logOrder(q, status) {
+  const url = process.env.ORDERS_WEBHOOK_URL;
+  if (!url) return;
+  const { customer: c, order: o } = q;
+  const row = {
+    secret: process.env.ORDERS_WEBHOOK_SECRET || '',
+    date: new Date(q.date).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
+    quoteNo: q.quoteNo, shop: c.shop, name: c.name, phone: '+91 ' + c.phone, email: c.email,
+    address: c.addr, gstin: c.gstin || '', notes: c.notes || '',
+    items: o.lines.map(l => l.kind === 'combo' ? `${l.name} × ${l.qty}` : `${l.name} × ${l.qty} ctn`).join(', '),
+    classic: o.per.classic, chocolate: o.per.chocolate, vanilla: o.per.vanilla, elaichi: o.per.elaichi,
+    cartons: o.boxes, boxes: o.packets, fullPrice: o.list, discountPerBox: o.off, total: o.total,
+    emailStatus: status.email, whatsappStatus: status.whatsapp,
+  };
+  try {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(row), redirect: 'follow', signal: AbortSignal.timeout(8000) });
+    if (!r.ok) console.error('Order sheet failed:', r.status);
+  } catch (e) { console.error('Order sheet failed:', e.message); }
+}
+
 export default async function handler(req, res) {
   cors(req, res);
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
@@ -117,6 +138,7 @@ export default async function handler(req, res) {
       params: [customer.name, q.quoteNo, money(order.total)],
     }), 'WhatsApp'),
   ]);
+  await logOrder(q, { email, whatsapp });
   if (emailConfigured()) await sendBusinessEmail(q, pdf, { email, whatsapp }).catch(e => console.error('Business email failed:', e.message));
 
   console.log(`Quote ${q.quoteNo} · ${customer.shop} · ${money(order.total)} · email ${email} · whatsapp ${whatsapp}`);

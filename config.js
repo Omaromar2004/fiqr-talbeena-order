@@ -35,79 +35,79 @@ export const BANK = {
 };
 
 export const PRICING = {
-  packetsPerBox: 50,
+  packetsPerBox: 50,                    // 50 boxes (250g) in one carton
   packetSize: '250g',
-  priceBasis: 'packet',                 // rates below are per packet
-  // Slab is decided by the bill amount at the first (list) rate.
-  // With 50 packets × ₹105 = ₹5,250 a box, that works out to:
-  // 1–2 boxes ₹105 · 3–5 boxes ₹100 · 6–9 boxes ₹95 · 10+ boxes ₹90
+  // Discount per box, decided by the bill at full price (before discount).
+  // "over": the bill must be ABOVE this amount.
   tiers: [
-    { upTo: 15000,    rate: 105 },
-    { upTo: 30000,    rate: 100 },
-    { upTo: 50000,    rate: 95  },
-    { upTo: Infinity, rate: 90  },
+    { over: 0,      off: 0  },
+    { over: 40000,  off: 5  },
+    { over: 75000,  off: 10 },
+    { over: 100000, off: 15 },
   ],
   gstInclusive: true,
-  minBoxes: 1,
+  minBoxes: 1,                          // minimum cartons
   maxBoxes: 9999,
   quoteValidDays: 7,
-  bulkFrom: 75000,                      // above this: special price + FiqrMedia mentorship
+  bulkFrom: Infinity,                   // bulk note switched off (discount slabs cover it)
 };
 
+/* price = price per 250g box, incl. GST */
 export const FLAVOURS = [
-  { id: 'classic',   name: 'Classic',   c: '#7B2D21', c2: '#F1E4CC', tint: '#F4EADA', img: 'assets/classic.webp' },
-  { id: 'chocolate', name: 'Chocolate', c: '#4B2E22', c2: '#E3D2C6', tint: '#EFE6DF', img: 'assets/chocolate.webp' },
-  { id: 'vanilla',   name: 'Vanilla',   c: '#28406E', c2: '#E0E6F2', tint: '#E8ECF4', img: 'assets/vanilla.webp' },
-  { id: 'elaichi',   name: 'Elaichi',   c: '#3E6A48', c2: '#DEE9DF', tint: '#E6EEE6', img: 'assets/elaichi.webp' },
+  { id: 'classic',   name: 'Classic',   price: 115, c: '#7B2D21', c2: '#F1E4CC', tint: '#F4EADA', img: 'assets/classic.webp' },
+  { id: 'chocolate', name: 'Chocolate', price: 120, c: '#4B2E22', c2: '#E3D2C6', tint: '#EFE6DF', img: 'assets/chocolate.webp' },
+  { id: 'vanilla',   name: 'Vanilla',   price: 120, c: '#28406E', c2: '#E0E6F2', tint: '#E8ECF4', img: 'assets/vanilla.webp' },
+  { id: 'elaichi',   name: 'Elaichi',   price: 120, c: '#3E6A48', c2: '#DEE9DF', tint: '#E6EEE6', img: 'assets/elaichi.webp' },
 ];
 
+/* Combo packs: "each" cartons of every flavour */
+export const COMBOS = [
+  { id: 'combo1', name: 'Combo of 4', each: 1, c: '#B08A44' },
+  { id: 'combo2', name: 'Combo of 8', each: 2, c: '#8A6A2E' },
+];
+for (const k of COMBOS) {
+  k.cartons = k.each * FLAVOURS.length;
+  k.desc = `${k.each} carton${k.each > 1 ? 's' : ''} of each flavour · ${k.cartons} cartons`;
+}
+
 /* ---------- pricing logic (single source of truth) ---------- */
-const mult = PRICING.priceBasis === 'packet' ? PRICING.packetsPerBox : 1;
-export const unit = PRICING.priceBasis === 'packet' ? 'box' : 'carton';   // shown to customers: a 250g pack is a "box", 50 of them make a "carton"
-export const boxPriceAt = i => PRICING.tiers[i].rate * mult;
-export const LIST_BOX = boxPriceAt(0);
+export const unit = 'box';
+const BOX = PRICING.packetsPerBox;
+export const comboListPrice = k => FLAVOURS.reduce((s, f) => s + k.each * BOX * f.price, 0);
 
-/** Box range covered by each slab, e.g. [{from:1,to:2}, {from:3,to:5}, …] */
-export function slabBoxRanges() {
-  let from = 1;
-  return PRICING.tiers.map(t => {
-    const to = t.upTo === Infinity ? Infinity : Math.floor(t.upTo / LIST_BOX);
-    const r = { from, to };
-    from = to + 1;
-    return r;
-  });
-}
-
-export function pricing(boxes) {
-  const T = PRICING.tiers, list = boxes * LIST_BOX;
-  let ti = T.findIndex(t => list <= t.upTo);
-  if (ti < 0) ti = T.length - 1;
-  const boxRate = boxPriceAt(ti), total = boxes * boxRate, last = ti === T.length - 1;
-  let pct = 1, toNext = 0, nextRate = null;
+/** items: { classic: cartons, …, combo1: packs, … } */
+export function pricing(items = {}) {
+  const T = PRICING.tiers;
+  const qty = id => Math.max(0, Number(items[id]) || 0);
+  const per = Object.fromEntries(FLAVOURS.map(f => [f.id, qty(f.id)]));   // cartons per flavour, combos included
+  for (const k of COMBOS) for (const f of FLAVOURS) per[f.id] += qty(k.id) * k.each;
+  const boxes = FLAVOURS.reduce((s, f) => s + per[f.id], 0);             // total cartons
+  const packets = boxes * BOX;                                             // total 250g boxes
+  const list = FLAVOURS.reduce((s, f) => s + per[f.id] * BOX * f.price, 0);
+  let ti = 0;
+  T.forEach((t, i) => { if (list > t.over) ti = i; });
+  const off = T[ti].off, total = list - off * packets, last = ti === T.length - 1;
+  let pct = 1, toNextAmt = 0, nextOff = null, nextOver = null;
   if (!last) {
-    const lo = ti === 0 ? 0 : T[ti - 1].upTo, hi = T[ti].upTo;
+    const lo = T[ti].over, hi = T[ti + 1].over;
     pct = Math.max(0, Math.min(1, (list - lo) / (hi - lo)));
-    toNext = Math.floor(hi / LIST_BOX) + 1 - boxes;
-    nextRate = T[ti + 1].rate;
+    toNextAmt = hi - list + 1; nextOff = T[ti + 1].off; nextOver = hi;
   }
-  return { boxes, packets: boxes * PRICING.packetsPerBox, list, ti, rate: T[ti].rate, boxRate,
-           total, savings: list - total, last, pct, toNext, nextRate };
+  const lines = [];
+  for (const f of FLAVOURS) { const q = qty(f.id); if (q) lines.push({ kind: 'flavour', id: f.id, name: f.name, c: f.c, qty: q, boxes: q, packets: q * BOX, rate: f.price - off, amount: q * BOX * (f.price - off), desc: `${BOX} × ${PRICING.packetSize} boxes per carton` }); }
+  for (const k of COMBOS) { const q = qty(k.id); if (q) { const pk = q * k.cartons * BOX; lines.push({ kind: 'combo', id: k.id, name: k.name, c: k.c, qty: q, boxes: q * k.cartons, packets: pk, rate: null, amount: q * (comboListPrice(k) - off * k.cartons * BOX), desc: k.desc }); } }
+  return { boxes, packets, list, ti, off, total, savings: list - total, last, pct, toNextAmt, nextOff, nextOver, per, lines };
 }
 
-/** Clean an {flavourId: boxes} object and price it. Throws on bad input. */
+/** Validate an items object from the browser and price it. Throws on bad input. */
 export function priceOrder(items) {
-  const lines = [];
-  for (const f of FLAVOURS) {
-    const q = Number(items?.[f.id] ?? 0);
-    if (!Number.isInteger(q) || q < 0 || q > PRICING.maxBoxes) throw new Error(`Invalid quantity for ${f.name}`);
-    if (q > 0) lines.push({ ...f, boxes: q });
+  const clean = {};
+  for (const x of [...FLAVOURS, ...COMBOS]) {
+    const q = Number(items?.[x.id] ?? 0);
+    if (!Number.isInteger(q) || q < 0 || q > PRICING.maxBoxes) throw new Error(`Invalid quantity for ${x.name}`);
+    clean[x.id] = q;
   }
-  const boxes = lines.reduce((s, l) => s + l.boxes, 0);
-  if (boxes < PRICING.minBoxes) throw new Error(`Minimum order is ${PRICING.minBoxes} carton`);
-  const p = pricing(boxes);
-  for (const l of lines) {
-    l.packets = l.boxes * PRICING.packetsPerBox;
-    l.amount = l.boxes * p.boxRate;
-  }
-  return { ...p, lines };
+  const p = pricing(clean);
+  if (p.boxes < PRICING.minBoxes) throw new Error(`Minimum order is ${PRICING.minBoxes} carton`);
+  return p;
 }
